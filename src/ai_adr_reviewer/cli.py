@@ -112,6 +112,8 @@ def main(argv: list[str] | None = None) -> int:
             ["git", "diff", args.git_diff],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
         )
         if proc.returncode != 0:

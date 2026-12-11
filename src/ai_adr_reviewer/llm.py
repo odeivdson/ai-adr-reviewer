@@ -94,12 +94,22 @@ class OpenAICompatibleProvider:
         try:
             with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.URLError as exc:
+        except (urllib.error.URLError, json.JSONDecodeError) as exc:
             raise RuntimeError(f"LLM API request failed: {exc}") from exc
 
-        content = raw["choices"][0]["message"]["content"]
+        choices = raw.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise RuntimeError("Malformed LLM API response: missing 'choices'.")
+
+        content = choices[0].get("message", {}).get("content", "")
+        if not isinstance(content, str) or not content.strip():
+            raise RuntimeError("Malformed LLM API response: empty message content.")
+
         tokens = int(raw.get("usage", {}).get("total_tokens") or (len(prompt) // 4 + 200))
-        parsed = json.loads(content)
+        try:
+            parsed = json.loads(content)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"Malformed LLM JSON content: {exc}") from exc
 
         findings: list[Finding] = []
         for item in parsed.get("findings", []):

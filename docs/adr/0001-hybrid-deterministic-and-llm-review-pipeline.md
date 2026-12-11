@@ -22,6 +22,11 @@ We will implement a **two-stage hybrid review pipeline**:
    - Evaluates architectural coherence, trade-off depth, SOLID/Clean Architecture boundaries, and failure modes using a structured JSON rubric.
    - Merges deterministic findings with LLM insights into a unified Markdown or JSON report.
 
+## Alternatives Considered
+
+- **Pure LLM review:** Rejected due to non-deterministic security detection and unnecessary token cost on trivial structural checks.
+- **Pure static rules:** Rejected because regex/AST rules cannot evaluate semantic architectural trade-offs or SOLID boundaries.
+
 ## Consequences
 
 - **Positive:** 100% deterministic catch rate for critical security/ADR structure rules; works completely offline in `--mode rules` with zero API cost.

@@ -1,9 +1,12 @@
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from ai_adr_reviewer.cli import main, run_review
+from ai_adr_reviewer.llm import OpenAICompatibleProvider
 from ai_adr_reviewer.models import Severity
 from ai_adr_reviewer.parsers import filter_and_truncate_diff, parse_adr_sections
 from ai_adr_reviewer.reporter import render_json, render_markdown
@@ -82,6 +85,52 @@ class TestCliAndReporters(unittest.TestCase):
             )
             self.assertEqual(exit_code, 2)
             self.assertTrue(out_file.is_file())
+
+    def test_openai_compatible_provider_parses_valid_and_rejects_malformed_response(self) -> None:
+        provider = OpenAICompatibleProvider(api_key="test-key")
+        valid_payload = json.dumps(
+            {
+                "usage": {"total_tokens": 321},
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "summary": "Looks solid.",
+                                    "findings": [
+                                        {
+                                            "rule_id": "AI-001",
+                                            "severity": "WARNING",
+                                            "dimension": "Observability",
+                                            "title": "Add trace IDs",
+                                            "detail": "Propagate X-Correlation-Id.",
+                                        }
+                                    ],
+                                }
+                            )
+                        }
+                    }
+                ],
+            }
+        ).encode("utf-8")
+
+        class _FakeResp(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        with patch("urllib.request.urlopen", return_value=_FakeResp(valid_payload)):
+            findings, summary, tokens = provider.review("review this ADR")
+            self.assertEqual(tokens, 321)
+            self.assertEqual(summary, "Looks solid.")
+            self.assertEqual(len(findings), 1)
+            self.assertEqual(findings[0].severity, Severity.WARNING)
+
+        with patch("urllib.request.urlopen", return_value=_FakeResp(b'{"choices": []}')):
+            with self.assertRaises(RuntimeError):
+                provider.review("review this ADR")
 
 
 if __name__ == "__main__":

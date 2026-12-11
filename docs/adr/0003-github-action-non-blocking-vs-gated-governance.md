@@ -14,6 +14,11 @@ Automated governance tools that block every Pull Request on subjective style/arc
 - **Critical findings** (hardcoded secrets, `Action: "*"` + `Resource: "*"` IAM policies, missing required ADR `Decision`/`Consequences`): fail the CI check when `--fail-on-critical` is enabled.
 - **Warning / Info findings** (SOLID/Clean Architecture suggestions, observability improvements, FinOps hints): reported as actionable guidance without blocking merges.
 
+## Alternatives Considered
+
+- **Always-blocking CI gate:** Rejected because blocking merges on subjective design/style suggestions causes teams to bypass or disable governance checks.
+- **Always-advisory only:** Rejected because teams still need an opt-in `--fail-on-critical` switch for leaked secrets and wildcard IAM policies.
+
 ## Consequences
 
 - **Positive:** High signal-to-noise ratio; teams adopt it smoothly as an advisory reviewer first and enable `--fail-on-critical` for security/compliance gates.

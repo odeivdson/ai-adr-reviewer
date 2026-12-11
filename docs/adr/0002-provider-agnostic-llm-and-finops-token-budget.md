@@ -16,6 +16,11 @@ Engineering teams use different LLM providers (OpenAI, Azure OpenAI, local Ollam
    - Enforce a configurable `MAX_DIFF_CHARS` budget (default: `16,000` chars ≈ 4,000 tokens) with explicit truncation notice.
    - Report estimated token usage and cost in every review output.
 
+## Alternatives Considered
+
+- **Vendor-specific SDKs (`openai`, `anthropic`):** Rejected to avoid heavy dependencies and vendor lock-in; `/v1/chat/completions` works across OpenAI, proxies, and local Ollama.
+- **Unlimited diff ingestion:** Rejected due to unpredictable token bills when PRs include lockfiles or generated artifacts.
+
 ## FinOps Cost Estimate
 
 | Workload | Avg. Input + Output Tokens | Model Tier | Est. Cost per PR | 1,000 PRs / Month |
