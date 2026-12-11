@@ -1,6 +1,7 @@
 # ai-adr-reviewer
 
-![Status](https://img.shields.io/badge/Status-In%20Progress-yellow)
+![Status](https://img.shields.io/badge/Status-Ready-brightgreen)
+[![CI](https://github.com/odeivdson/ai-adr-reviewer/actions/workflows/ci.yml/badge.svg)](https://github.com/odeivdson/ai-adr-reviewer/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)
 ![AI-Augmented](https://img.shields.io/badge/AI--Augmented-Engineering-blueviolet)
 ![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF)
@@ -44,15 +45,53 @@ flowchart LR
 
 ---
 
-## Planned Repository Structure
+## Repository Structure
 
 ```text
-├── .github/
-│   └── workflows/         # Reusable GitHub Action workflow
-├── docs/
-│   └── adr/               # Project ADRs & prompt rubric design
-├── src/                   # CLI & PR/ADR analyzer implementation
-└── examples/              # Sample ADRs and generated review reports
+├── .github/workflows/     # CI self-review & unit tests
+├── docs/adr/              # Project ADRs & FinOps token budget
+├── examples/              # Sample ADR, PR diff & generated Markdown report
+├── src/ai_adr_reviewer/   # Zero-dependency Python CLI, rules, LLM adapter & tests
+├── action.yml             # Reusable composite GitHub Action
+├── Makefile               # macOS / Linux developer shortcuts
+└── pyproject.toml         # Package metadata & CLI entrypoint
+```
+
+---
+
+## Quick Start
+
+### 1. Run Locally (Zero External Dependencies)
+
+**macOS / Linux:**
+```bash
+make test
+make demo
+```
+
+**Windows (PowerShell):**
+```powershell
+$env:PYTHONPATH = "src"
+python -m unittest discover -s src/ai_adr_reviewer/tests -v
+python -m ai_adr_reviewer.cli --adr examples/sample-adr.md --diff examples/sample-pr.diff --mode mock
+```
+
+### 2. Run with a Live OpenAI-Compatible LLM (OpenAI / Ollama)
+
+```bash
+export LLM_API_KEY="your-key"
+export LLM_MODEL="gpt-4o-mini"
+ai-adr-reviewer --adr docs/adr/*.md --git-diff origin/main --mode hybrid --fail-on-critical
+```
+
+### 3. Use as a GitHub Action
+
+```yaml
+- uses: odeivdson/ai-adr-reviewer@main
+  with:
+    adr_glob: "docs/adr/*.md"
+    mode: "rules"
+    fail_on_critical: "true"
 ```
 
 ---
@@ -61,6 +100,6 @@ flowchart LR
 
 - [x] Repository & governance scope definition
 - [x] Architecture review rubric, ADRs & FinOps token budget
-- [ ] CLI implementation for local ADR & diff review
-- [ ] GitHub Action integration for automated PR comments
-- [ ] Sample ADR reviews & documentation
+- [x] CLI implementation for local ADR & diff review (`rules`, `mock`, `hybrid`)
+- [x] GitHub Action integration (`action.yml`) & CI self-review
+- [x] Sample ADR/diff reviews & co-located unit tests

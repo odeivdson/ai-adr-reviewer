@@ -1,0 +1,43 @@
+name: "AI-ADR Architecture Reviewer"
+description: "Reviews ADRs and git diffs using deterministic architecture/security rules and optional LLM feedback."
+inputs:
+  adr_glob:
+    description: "Space-separated ADR markdown file paths"
+    required: false
+    default: ""
+  mode:
+    description: "Review mode: rules, mock, or hybrid"
+    required: false
+    default: "rules"
+  fail_on_critical:
+    description: "Fail the workflow if CRITICAL findings are detected"
+    required: false
+    default: "false"
+  output_file:
+    description: "Path to write the generated Markdown report"
+    required: false
+    default: "adr-review-report.md"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Run ai-adr-reviewer
+      shell: bash
+      run: |
+        ARGS=(--mode "${{ inputs.mode }}" --output "${{ inputs.output_file }}")
+        if [ -n "${{ inputs.adr_glob }}" ]; then
+          ARGS+=(--adr ${{ inputs.adr_glob }})
+        fi
+        if [ -n "${GITHUB_BASE_REF:-}" ]; then
+          git fetch origin "${GITHUB_BASE_REF}" --depth=1 || true
+          ARGS+=(--git-diff "origin/${GITHUB_BASE_REF}")
+        fi
+        if [ "${{ inputs.fail_on_critical }}" = "true" ]; then
+          ARGS+=(--fail-on-critical)
+        fi
+        PYTHONPATH="${{ github.action_path }}/src" python -m ai_adr_reviewer.cli "${ARGS[@]}"

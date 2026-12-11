@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-self-review:
+    name: Unit Tests & ADR Self-Review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s src/ai_adr_reviewer/tests -v
+      - name: Self-review project ADRs
+        env:
+          PYTHONPATH: src
+        run: python -m ai_adr_reviewer.cli --adr docs/adr/0001-hybrid-deterministic-and-llm-review-pipeline.md docs/adr/0002-provider-agnostic-llm-and-finops-token-budget.md docs/adr/0003-github-action-non-blocking-vs-gated-governance.md --mode rules --fail-on-critical
